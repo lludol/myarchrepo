@@ -1,5 +1,5 @@
 pkgname=folk
-pkgver=2026.11.2711
+pkgver=2026.12.404
 pkgrel=1
 pkgdesc='Collaborative contact management desktop app (Wine)'
 arch=('x86_64')
@@ -22,7 +22,7 @@ source=(
   'folk.desktop'
 )
 sha256sums=(
-  '2f3578ee72bb07abbfda808bc177c724e140679c44bce264975377cb658a44df'
+  '856966eda2d89b939acbbba84b45230989bfc74eba1edeab50eef313c3455d7a'
   'f413826a72966cb5c9e432dee2cad1637c3d38721e163ccbfea4ba9e4461faad'
   'b348101ace4108f4008c6aa3b4a3533777f1c0783bdb8f233eae995cd4e382a8'
 )
