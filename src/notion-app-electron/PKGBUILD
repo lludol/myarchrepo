@@ -78,6 +78,12 @@ prepare() {
 		grep -qF -- "$1" "$js" || { error "Notion patch target not found: $1"; return 1; }
 		SEARCH="$1" REPLACE="$2" perl -0777 -pi -e 's/\Q$ENV{SEARCH}\E/$ENV{REPLACE}/g' "$js"
 	}
+	_patch_re() { # perl regex search/replace (for minified identifiers), fails unless exactly one match
+		local n
+		n=$(SEARCH="$1" perl -0777 -ne '$n=0; $n++ while /$ENV{SEARCH}/g; print $n' "$js")
+		[[ $n == 1 ]] || { error "Notion patch target matched $n times (expected 1): $1"; return 1; }
+		SEARCH="$1" REPLACE="$2" perl -0777 -pi -e 's/$ENV{SEARCH}/"\"$ENV{REPLACE}\""/ee' "$js"
+	}
 
 	# use our tray icon (upstream looks for it in process.resourcesPath, which is the bundled electron dir).
 	# getIcon() body has nested braces (template literals), so match balanced braces.
@@ -86,10 +92,12 @@ prepare() {
 	# fake the useragent as windows to fix the spellchecker languages selector and other issues
 	_patch 'e.setUserAgent(`${e.getUserAgent()} WantsServiceWorker`),' \
 		'e.setUserAgent(`${e.getUserAgent().replace("Linux", "Windows")} WantsServiceWorker`),'
-	# use the windows version of the tray menu (app items + troubleshooting submenu)
-	_patch 'return"win32"===process.platform?[T(e,t)]:' 'return"linux"===process.platform?[T(e,t)]:'
-	_patch 'o="win32"===process.platform?[{type:"separator"},...(0,y.filterMenuByKind)(' \
-		'o="linux"===process.platform?[{type:"separator"},...(0,y.filterMenuByKind)('
+	# use the windows version of the tray menu (app items + troubleshooting submenu).
+	# minified identifiers change every release (7.44: T, y.filterMenuByKind; 7.46: qo, Do.Tk), so match any.
+	_patch_re 'return"win32"===process\.platform\?\[([\w\$]+\(e,t\))\]:' \
+		'return\"linux\"===process.platform?[$1]:'
+	_patch_re '([\w\$]+)="win32"===process\.platform\?\[\{type:"separator"\},\.\.\.\(0,([\w\$]+\.[\w\$]+)\)\(' \
+		'$1=\"linux\"===process.platform?[{type:\"separator\"},...(0,$2)('
 
 	# No longer needed as of 7.44 (handled upstream on linux):
 	# - tray right-click menu: upstream calls tray.setContextMenu() on linux
