@@ -10,4 +10,4 @@ fi
 # Launch
 APP_DIR=/usr/lib/notion-app
 cd "$APP_DIR" || exit 1
-exec /usr/lib/notion-app/electron/electron "$APP_DIR/app.asar" $NOTION_USER_FLAGS "$@" # bundled upstream Electron (see _electronver in PKGBUILD)
+exec /usr/lib/notion-app/electron/electron $NOTION_USER_FLAGS "$@" # bundled upstream Electron, loads electron/resources/app.asar (see PKGBUILD)

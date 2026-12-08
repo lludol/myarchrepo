@@ -8,7 +8,7 @@ pkgver=7.44.1
 _bettersqlite3ver=13.0.1 # match node_modules/better-sqlite3 in app.asar; 13.x ships N-API prebuilds (Electron-ABI independent)
 _bufferutilver=4.0.9
 _electronver=45.3.1 # match "electron" in app.asar package.json; Arch has no electron45, so bundle upstream build
-pkgrel=3
+pkgrel=4
 pkgdesc="Your connected workspace for wiki, docs & projects"
 arch=(x86_64)
 url=https://www.notion.so/desktop
@@ -41,7 +41,7 @@ sha256sums=('d287a31c78b706e18327d43fce511d9a26fef458cb0187d2a6ff6308b1618f3e'
             '92935ff8280f933aff78f87e04eb718a21af003aec4e5bd0076f287aa1709da4'
             'c61d44206f8bd533d30310840b5baaa7fd0e8421cd711b8d1f719a7a336cbce7'
             '2139aae79c5a4fd4d07467bd9b7872ea109483aa43b3dfd6c8d3725ccba009be'
-            '0b9b8bd699f2cd2727a294f5b9564bb1a9e5a42af2438a6d05687d5e571d9ef3'
+            '19c923d1e6c0614032cd5351d84bcc5a609bab92c8b99d9da1886110f473310a'
             '19a5f973f1e9291081aa05512e07c61447e8c30e1a43dd22d0cc1090837d1e19'
             'da801d659d8916320e0d76c8c62154e97a1d44f71762f2a18d1c8c185624d5be')
 
@@ -111,9 +111,13 @@ package() {
 	local lib="$usr/lib/notion-app"
 
 	install -d "$lib"
-	cp "$srcdir/app.asar" "$lib"
-	cp "$srcdir/app.asar.unpacked" "$lib" -r
 	cp -r "$srcdir/electron" "$lib/electron"
+	# put the app where electron auto-loads it (resources/app.asar) so the launcher passes no
+	# app path: otherwise "app.asar" ends up in process.argv and Notion 7.44's markdown-file
+	# opener tries to open it ("This isn't a Markdown file Notion can open.")
+	rm -f "$lib/electron/resources/default_app.asar"
+	cp "$srcdir/app.asar" "$lib/electron/resources/"
+	cp -r "$srcdir/app.asar.unpacked" "$lib/electron/resources/"
 	install -vDm644 "$srcdir/asar_patched/package.json" "$lib/package.json"
 	install -vDm755 notion-app -t "$usr/bin"
 	install -vDm644 "$srcdir/notion.desktop" -t "$share/applications"
