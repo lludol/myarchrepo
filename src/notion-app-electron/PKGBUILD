@@ -4,11 +4,11 @@
 # Contributor: Jaime Martínez Rincón <jaime@jamezrin.name>
 
 pkgname=notion-app-electron
-pkgver=7.44.1
+pkgver=7.46.1
 _bettersqlite3ver=13.0.1 # match node_modules/better-sqlite3 in app.asar; 13.x ships N-API prebuilds (Electron-ABI independent)
 _bufferutilver=4.0.9
 _electronver=45.3.1 # match "electron" in app.asar package.json; Arch has no electron45, so bundle upstream build
-pkgrel=4
+pkgrel=1
 pkgdesc="Your connected workspace for wiki, docs & projects"
 arch=(x86_64)
 url=https://www.notion.so/desktop
@@ -37,7 +37,7 @@ source=(
 	notion.desktop
 	notion.png
 )
-sha256sums=('d287a31c78b706e18327d43fce511d9a26fef458cb0187d2a6ff6308b1618f3e'
+sha256sums=('5003368508168b3c27d38407550e2a796a2126d126c3fb982e897a574e015e5b'
             '92935ff8280f933aff78f87e04eb718a21af003aec4e5bd0076f287aa1709da4'
             'c61d44206f8bd533d30310840b5baaa7fd0e8421cd711b8d1f719a7a336cbce7'
             '2139aae79c5a4fd4d07467bd9b7872ea109483aa43b3dfd6c8d3725ccba009be'
