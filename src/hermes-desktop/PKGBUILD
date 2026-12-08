@@ -1,5 +1,5 @@
 pkgname=hermes-desktop
-pkgver=0.23.6
+pkgver=1.0.0
 pkgrel=1
 pkgdesc='Native Hermes Agent desktop client (supports remote gateways)'
 arch=('x86_64')
@@ -18,16 +18,16 @@ optdepends=(
 )
 options=('!debug')
 
-_tag='v0.23.6'
+_tag='v1.0.0'
 _electronver='44.10.2'
-_commit='a6d60eda2aa6d0bf59189a79647ca8e35600a141'
+_commit='2e0157dd930767521e3f9ed1a7f61a7b59a0576d'
 source=(
   "${pkgname}-${pkgver}.tar.gz::https://github.com/NousResearch/hermes-agent/archive/refs/tags/${_tag}.tar.gz"
   "electron-headers-${_electronver}.tar.gz::https://www.electronjs.org/headers/v${_electronver}/node-v${_electronver}-headers.tar.gz"
   'hermes-desktop'
   'hermes-desktop.desktop'
 )
-sha256sums=('bca0f1f0b7a240ae11d0ccda09187701dbd2dab25df52fb8cf20b5cc815b306c'
+sha256sums=('e3f586ad2fa3fb701b945c900c15c2d78db439b18492da530fc31dff209e4098'
             '4ce7509de63a2ce3455a3c59061c87d28417776fa6a9e0a435e3a54f6e818383'
             '4ec069db1324377ded973403671dec9f5ad805ec33940976829463d16259c252'
             '540c3afcdaca4ecb266a7db1b79e6d5cbdef2944fffd056d85064b9eea2c5fdd')
