@@ -1,13 +1,24 @@
 #!/usr/bin/bash
 
-XDG_CONFIG_HOME=${XDG_CONFIG_HOME:-"${HOME}/.config"}
+flags_file="${XDG_CONFIG_HOME:-${HOME}/.config}/hermes-desktop-flags.conf"
+declare -a flags=()
 
 # Allow per-user Electron flags without editing the package-owned launcher.
-if [[ -r "${XDG_CONFIG_HOME}/hermes-desktop-flags.conf" ]]; then
-  mapfile -t HERMES_FLAGS < <(grep -Ev '^\s*(#|$)' "${XDG_CONFIG_HOME}/hermes-desktop-flags.conf")
+if [[ -r "${flags_file}" ]]; then
+  while IFS= read -r flag || [[ -n "${flag}" ]]; do
+    flag="${flag#"${flag%%[![:space:]]*}"}"
+    flag="${flag%"${flag##*[![:space:]]}"}"
+    [[ -z "${flag}" || "${flag}" == \#* ]] && continue
+    flags+=("${flag}")
+  done < "${flags_file}"
 fi
 
+# The system Electron does not look packaged to the app.
+export HERMES_DESKTOP_IS_PACKAGED=1
+# pacman owns this install: no in-app update, no local runtime bootstrap.
+export HERMES_DESKTOP_PACKAGE_MANAGED_RUNTIME=1
 # This package contains only the GUI. On first launch choose "Connect to an
 # existing Hermes" and enter the URL of the remote `hermes serve` instance.
 export HERMES_DESKTOP_IGNORE_EXISTING=1
-exec electron44 /usr/lib/hermes-desktop/app.asar "${HERMES_FLAGS[@]}" "$@"
+
+exec electron44 "${flags[@]}" /usr/lib/hermes-desktop/app.asar "$@"

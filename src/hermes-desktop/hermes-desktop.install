@@ -1,0 +1,3 @@
+post_upgrade() {
+  echo '==> Restart Hermes Desktop: a running window cannot load the new files.'
+}

@@ -10,3 +10,4 @@ Terminal=false
 Categories=Development;
 MimeType=x-scheme-handler/hermes;
 StartupWMClass=Hermes
+Keywords=AI;Agent;Chat;Assistant;

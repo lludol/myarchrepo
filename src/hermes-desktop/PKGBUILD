@@ -1,5 +1,5 @@
 pkgname=hermes-desktop
-pkgver=1.0.4
+pkgver=1.0.5
 pkgrel=1
 pkgdesc='Native Hermes Agent desktop client (supports remote gateways)'
 arch=('x86_64')
@@ -7,6 +7,12 @@ url='https://hermes-agent.nousresearch.com/desktop'
 license=('MIT')
 depends=(
   'electron44'
+  'hicolor-icon-theme'
+  'libnotify'
+  'libsecret'
+  'libx11'
+  'libxi'
+  'xdg-utils'
 )
 makedepends=(
   'nodejs'
@@ -15,38 +21,80 @@ makedepends=(
 )
 optdepends=(
   'org.freedesktop.secrets: securely store remote gateway credentials'
+  'libayatana-appindicator: tray indicator support'
 )
+install="${pkgname}.install"
 options=('!debug')
 
-_tag='v1.0.4'
+_tag='v1.0.5'
 _electronver='44.10.2'
-_commit='3158e0779add50282a6fa69e16e4eb2a26a9a623'
+_commit='e84079c39520fd83a678a41cbeaab2c01dc4c114'
 source=(
   "${pkgname}-${pkgver}.tar.gz::https://github.com/NousResearch/hermes-agent/archive/refs/tags/${_tag}.tar.gz"
   "electron-headers-${_electronver}.tar.gz::https://www.electronjs.org/headers/v${_electronver}/node-v${_electronver}-headers.tar.gz"
   'hermes-desktop'
   'hermes-desktop.desktop'
+  # From the AUR hermes-agent-desktop package (0BSD), adapted for a
+  # remote-only client.
+  'package-managed-runtime.patch'
+  'package-managed-bootstrap.patch'
+  'harden-hud-modifier-monitor.patch'
+  'launcher.test.cjs'
 )
-sha256sums=('58ea134a2a8805555c71f23abbcd95693c4d84e007138a14f2894c5c24d64b5a'
+# The workflow rewrites the first two sums; run updpkgsums or sha256sum by hand
+# after editing a local file.
+sha256sums=('78d0b3ecbf9544f6f485beb9208b51224d8f3a97680c87d8245e4cc5baed1c96'
             '4ce7509de63a2ce3455a3c59061c87d28417776fa6a9e0a435e3a54f6e818383'
-            '4ec069db1324377ded973403671dec9f5ad805ec33940976829463d16259c252'
-            '540c3afcdaca4ecb266a7db1b79e6d5cbdef2944fffd056d85064b9eea2c5fdd')
+            '68b9f74366aecf7c95892e55693748e787eade4181554fcc659d8d7f6c7890c6'
+            '38db62fe717bdc3a66beb2797c79fa032b43b49fcdcc0f81f880f381a4bbcfef'
+            '8cb21cc19ad624bc0c1ee84523a728d4019a4a3cbac37baeb9cf79b42a44d1a4'
+            '3f895e10797634181bd312a0ca6e491b3992e70959c227df69652be18de7b945'
+            'ac4077eb2846f90d36858c69d8fe99988606caa0059e85a9606273bb7bc29077'
+            'a17f312f73c112af0cbc95ecb5c6a81a24c95ce7f458b32d4776f0e8e05f355a')
+
+# Build tools get makepkg's flags and nothing else from the builder's
+# environment (NODE_OPTIONS, ELECTRON_*, HERMES_*, user config, ...).
+_run() {
+  local var flags=() home="${srcdir}/build-home" rc=0
+  for var in CARCH CHOST CPPFLAGS CFLAGS CXXFLAGS LDFLAGS MAKEFLAGS SOURCE_DATE_EPOCH; do
+    if [[ -v ${var} ]]; then flags+=("${var}=${!var}"); fi
+  done
+  mkdir -p "${home}/tmp"
+  env -i "${flags[@]}" \
+    PATH=/usr/bin LANG=C.UTF-8 TZ=UTC \
+    HOME="${home}" XDG_RUNTIME_DIR="${home}" TMPDIR="${home}/tmp" \
+    GIT_CEILING_DIRECTORIES="${srcdir}" GITHUB_SHA="${_commit}" GITHUB_REF_NAME="${_tag}" \
+    "$@" || rc=$?
+  return "${rc}"
+}
 
 prepare() {
   cd "hermes-agent-${_tag#v}"
+
+  # Tailwind reads .gitignore files above the sources when there is no git
+  # checkout; this repository ignores src/. An empty .git stops the search.
+  mkdir -p .git
+
+  local patch
+  for patch in package-managed-runtime package-managed-bootstrap harden-hud-modifier-monitor; do
+    patch --batch --fuzz=0 -Np1 -i "${srcdir}/${patch}.patch"
+  done
+  # Upstream's apps/desktop/package.json carries 0.0.0.
+  (cd apps/desktop && _run pnpm pkg set "version=${pkgver}")
 
   # Upstream installs with pnpm (pnpm-lock.yaml). Keep dependency installation
   # non-interactive and avoid downloading the bundled Electron runtime; the
   # package uses Arch's electron44 instead. --ignore-scripts also skips the
   # root preinstall guard, which demands the exact pnpm version pinned in
   # pm/lock.json.
-  pnpm install --frozen-lockfile --ignore-scripts \
+  _run pnpm install --frozen-lockfile --ignore-scripts \
     --store-dir "${srcdir}/pnpm-store" \
     --filter . --filter 'hermes...'
 
-  # get-windows has no Linux build. Leaving its binding.gyp in node_modules
-  # makes electron-rebuild attempt (and fail) to compile it.
-  rm -rf apps/desktop/node_modules/get-windows node_modules/.pnpm/get-windows@*
+  # get-windows has no Linux build, but upstream still requires its JavaScript
+  # to be staged. Drop only binding.gyp so electron-rebuild does not attempt
+  # (and fail) to compile it.
+  rm -f node_modules/.pnpm/get-windows@*/node_modules/get-windows/binding.gyp
 }
 
 build() {
@@ -54,9 +102,7 @@ build() {
 
   # node-pty must be compiled for Electron's ABI. The separately checksummed
   # headers keep this step offline and reproducible.
-  export npm_config_nodedir="${srcdir}/node_headers"
-  export GITHUB_SHA="${_commit}"
-  pnpm --filter hermes run build
+  _run npm_config_nodedir="${srcdir}/node_headers" pnpm --filter hermes run build
 
   # This source-build freshness receipt is not used by packaged clients and
   # contains absolute paths from the temporary build directory.
@@ -68,17 +114,43 @@ build() {
   # prepared-input directory. This package deliberately builds the app bundle
   # against Arch's unpacked Electron distribution instead, so invoke the
   # lock-pinned builder directly while retaining upstream's config and hooks.
-  NODE_OPTIONS="${NODE_OPTIONS:+${NODE_OPTIONS} }--max-old-space-size=16384" \
+  _run NODE_OPTIONS=--max-old-space-size=16384 npm_config_nodedir="${srcdir}/node_headers" \
     node node_modules/electron-builder/cli.js \
       --linux --dir --config electron-builder.config.cjs --publish never \
       -c.electronDist=/usr/lib/electron44
+}
+
+check() {
+  cd "hermes-agent-${_tag#v}"
+  _run HERMES_LAUNCHER_PATH="${srcdir}/hermes-desktop" node --test "${srcdir}/launcher.test.cjs"
+
+  local unpacked="${PWD}/apps/desktop/release/linux-unpacked/resources/app.asar.unpacked"
+  # The renderer must ship Tailwind's utilities (see .git in prepare()).
+  grep -q '\.flex{' "${unpacked}"/dist/assets/main-*.css
+
+  # The native addon must load under the Electron that will run it.
+  _run ELECTRON_RUN_AS_NODE=1 NODE_PTY_ROOT="${unpacked}/dist/node_modules/node-pty" \
+    /usr/lib/electron44/electron -e \
+    'if (typeof require(process.env.NODE_PTY_ROOT).spawn !== "function") process.exit(1)'
 }
 
 package() {
   cd "hermes-agent-${_tag#v}"
 
   local resources='apps/desktop/release/linux-unpacked/resources'
+  # Stop on a new resource instead of silently leaving it out.
+  local entry
+  for entry in "${resources}"/*; do
+    case "${entry##*/}" in
+      app.asar|app.asar.unpacked|install-stamp.json) ;;
+      icon.ico|app-update.yml|default_app.asar) ;;
+      *) error 'unexpected electron-builder resource: %s' "${entry##*/}"; return 1 ;;
+    esac
+  done
+
   install -d "${pkgdir}/usr/lib/${pkgname}"
+  install -m644 "${resources}/install-stamp.json" \
+    "${pkgdir}/usr/lib/${pkgname}/install-stamp.json"
   install -m644 "${resources}/app.asar" \
     "${pkgdir}/usr/lib/${pkgname}/app.asar"
   cp -r "${resources}/app.asar.unpacked" \
