@@ -1,0 +1,4 @@
+#!/bin/sh
+# Without APPIMAGE, electron-updater stays inactive; pacman delivers updates.
+unset APPIMAGE APPDIR
+exec /opt/beeper/beepertexts "$@"

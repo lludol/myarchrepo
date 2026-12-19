@@ -1,0 +1,67 @@
+pkgname=beeper
+pkgver=4.3.446
+pkgrel=1
+pkgdesc='Unified messaging app'
+arch=('x86_64')
+url='https://www.beeper.com/'
+license=('LicenseRef-proprietary')
+depends=(
+  'alsa-lib'
+  'gtk3'
+  'libnotify'
+  'libsecret'
+  'nss'
+  'xdg-utils'
+)
+optdepends=(
+  'libappindicator: tray icon'
+  'org.freedesktop.secrets: store credentials in a desktop keyring'
+)
+conflicts=('beeper-bin')
+options=('!strip' '!debug')
+
+_appimage="Beeper-${pkgver}-x86_64.AppImage"
+source=(
+  "${_appimage}::https://beeper-desktop.download.beeper.com/builds/${_appimage}"
+  'beeper'
+  'beeper.desktop'
+)
+sha256sums=(
+  '140fb9516e9bb86f2eb3dce748aed216828d0d0d50133d3b7718a7d145223684'
+  '235aacaedc4de30ff5b7964fc199ce46b289a3119bade2c789a01dde14dbc21f'
+  'dc0c9129b6140c46eda2cd1180746143f31f112b3bc563945c1e235179230e63'
+)
+noextract=("${_appimage}")
+
+prepare() {
+  rm -rf squashfs-root
+  chmod +x "${_appimage}"
+  "./${_appimage}" --appimage-extract >/dev/null
+
+  # On startup the app writes ~/.local/share/applications/Beeper.desktop with
+  # Exec=$APPIMAGE and takes over the beeper: handler. Turn that into a no-op.
+  # The replacement is padded to the same length to keep asar offsets valid.
+  perl -0777 -pi -e '
+    $count += s{export\{\w+ as registerLinuxConfig\};\n//# sourceMappingURL=linux-[\w-]+\.mjs\.map}{
+      my $new = "export{noop as registerLinuxConfig};function noop(){}";
+      die "replacement too long\n" if length($new) > length($&);
+      $new . " " x (length($&) - length($new))
+    }ge;
+    END { die "expected 1 registerLinuxConfig export, found " . ($count || 0) . "\n" unless $count == 1; }
+  ' squashfs-root/resources/app.asar
+}
+
+package() {
+  install -d "${pkgdir}/opt/${pkgname}"
+  cp -a squashfs-root/. "${pkgdir}/opt/${pkgname}/"
+  rm -r "${pkgdir}/opt/${pkgname}/"{AppRun,.DirIcon,beepertexts.desktop,beepertexts.png,usr} \
+    "${pkgdir}/opt/${pkgname}/resources/app-update.yml"
+  chmod -R u+rwX,go+rX,go-w "${pkgdir}/opt/${pkgname}"
+
+  install -Dm755 beeper "${pkgdir}/usr/bin/${pkgname}"
+  install -Dm644 beeper.desktop "${pkgdir}/usr/share/applications/${pkgname}.desktop"
+  install -Dm644 squashfs-root/usr/share/icons/hicolor/512x512/apps/beepertexts.png \
+    "${pkgdir}/usr/share/icons/hicolor/512x512/apps/${pkgname}.png"
+  install -Dm644 -t "${pkgdir}/usr/share/licenses/${pkgname}" \
+    squashfs-root/LICENSE.electron.txt squashfs-root/LICENSES.chromium.html
+}

@@ -106,6 +106,7 @@ List AUR pkgs to migrate: `pacman -Qm`. Build them here instead.
 |---------|------------|
 | amdgpu_top-tui-bin | ✅ |
 | beekeeper-studio-bin | ✅ |
+| beeper | ✅ |
 | catppuccin-cursors-latte | ✅ |
 | catppuccin-cursors-macchiato | ✅ |
 | catppuccin-gtk-theme-latte | ✅ |

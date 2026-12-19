@@ -1,0 +1,75 @@
+# Check for new Beeper desktop release and commit and push PKGBUILD updates.
+# Runs weekly (Monday 04:45 UTC) and can be triggered manually (Actions tab -> Run workflow).
+
+name: Update beeper
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '45 4 * * 1'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  check-and-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.GH_API_TOKEN || github.token }}
+
+      - name: Set skip Create PR flag
+        id: skip_create_pr
+        run: echo "skip=${{ secrets.SKIP_CREATE_PR }}" >> "$GITHUB_OUTPUT"
+
+      - name: Get current and latest version
+        id: versions
+        run: |
+          current=$(sed -n 's/^pkgver=//p' src/beeper/PKGBUILD)
+          url=$(curl -fsSI -o /dev/null -w '%{redirect_url}' \
+            https://api.beeper.com/desktop/download/linux/x64/stable/com.automattic.beeper.desktop)
+          latest=$(sed -nE 's#^https://beeper-desktop\.download\.beeper\.com/builds/Beeper-([0-9]+(\.[0-9]+)+)-x86_64\.AppImage$#\1#p' <<< "$url")
+          if [[ -z "$latest" ]]; then
+            echo "Unexpected download URL: $url" >&2
+            exit 1
+          fi
+
+          update=false
+          if [[ "$latest" != "$current" && "$(printf '%s\n' "$current" "$latest" | sort -V | tail -n1)" == "$latest" ]]; then
+            update=true
+          fi
+          echo "current=$current latest=$latest update=$update"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          echo "update_available=$update" >> "$GITHUB_OUTPUT"
+
+      - name: Update PKGBUILD
+        if: steps.versions.outputs.update_available == 'true'
+        run: |
+          PKGBUILD="src/beeper/PKGBUILD"
+          latest="${{ steps.versions.outputs.latest }}"
+          appimage="$RUNNER_TEMP/Beeper.AppImage"
+
+          curl -fsSLo "$appimage" \
+            "https://beeper-desktop.download.beeper.com/builds/Beeper-${latest}-x86_64.AppImage"
+          sha=$(sha256sum "$appimage" | awk '{ print $1 }')
+
+          sed -i "s/^pkgver=.*/pkgver=${latest}/" "$PKGBUILD"
+          sed -i "s/^pkgrel=.*/pkgrel=1/" "$PKGBUILD"
+          # The AppImage checksum is the first entry of sha256sums.
+          sed -i "/^sha256sums=(/{n;s/'[0-9a-f]*'/'${sha}'/}" "$PKGBUILD"
+
+          grep -E '^(pkgver|pkgrel)=' "$PKGBUILD"
+          grep -A 2 '^sha256sums=' "$PKGBUILD"
+
+      - name: Commit and push
+        if: steps.versions.outputs.update_available == 'true' && steps.skip_create_pr.outputs.skip != 'true'
+        uses: ./.github/actions/commit-and-push
+        with:
+          add_paths: src/beeper/PKGBUILD
+          commit_message: "chore(beeper): bump to ${{ steps.versions.outputs.latest }}"
