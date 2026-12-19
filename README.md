@@ -115,6 +115,7 @@ List AUR pkgs to migrate: `pacman -Qm`. Build them here instead.
 | cursor-bin | ✅ |
 | fastmail | ✅ |
 | hermes-desktop | ✅ |
+| notion-app-electron | ✅ |
 | overskride | ✅ |
 | slack-desktop-wayland | ✅ |
 | ticktick | ✅ |
