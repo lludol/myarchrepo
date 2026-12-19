@@ -95,11 +95,6 @@ curl --fail --head https://repo.ll03.me/x86_64/myrepo.db
 
 List AUR pkgs to migrate: `pacman -Qm`. Build them here instead.
 
-## TODO
-
-- [ ] Add a test-build step (Arch `base-devel` container) to verify PKGBUILDs before merging PRs
-- [ ] Enable auto-merge on update PRs once test-build is in place
-
 ## Auto-update actions
 
 | Package | Has action |
@@ -123,3 +118,5 @@ List AUR pkgs to migrate: `pacman -Qm`. Build them here instead.
 | trezor-suite | ✅ |
 | visual-studio-code-bin | ✅ |
 | zoom | ✅ |
+
+Update actions test-build a changed `PKGBUILD` in an Arch `base-devel` container before pushing it to `main`; a failed build pushes nothing. To test every package, run the **Test build** workflow.

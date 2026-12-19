@@ -1,6 +1,6 @@
 name: Commit and push
 description: >-
-  Stage paths, commit on the current branch, rebase on concurrent updates, and push to origin.
+  Stage paths, test-build changed PKGBUILDs, commit on the current branch, rebase on concurrent updates, and push to origin.
   Use actions/checkout with token (e.g. secrets.GH_API_TOKEN || github.token) so push is authenticated.
 
 inputs:
@@ -29,6 +29,12 @@ runs:
           echo "No staged changes; nothing to commit."
           exit 0
         fi
+
+        # A failed build stops here, so a broken PKGBUILD is never pushed.
+        for pkgbuild in $(git diff --staged --name-only -- '*PKGBUILD'); do
+          "$GITHUB_ACTION_PATH/test-build.sh" "$(dirname "$pkgbuild")"
+        done
+
         git commit -m "$COMMIT_MSG"
 
         # Other updater workflows may advance the branch after this job checks
