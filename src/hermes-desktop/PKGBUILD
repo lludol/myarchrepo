@@ -1,5 +1,5 @@
 pkgname=hermes-desktop
-pkgver=1.0.5
+pkgver=1.0.8
 pkgrel=1
 pkgdesc='Native Hermes Agent desktop client (supports remote gateways)'
 arch=('x86_64')
@@ -26,9 +26,9 @@ optdepends=(
 install="${pkgname}.install"
 options=('!debug')
 
-_tag='v1.0.5'
-_electronver='44.10.2'
-_commit='e84079c39520fd83a678a41cbeaab2c01dc4c114'
+_tag='v1.0.8'
+_electronver='44.12.1'
+_commit='a6a705983d77be85fa50121eb5f7768f4f6c321d'
 source=(
   "${pkgname}-${pkgver}.tar.gz::https://github.com/NousResearch/hermes-agent/archive/refs/tags/${_tag}.tar.gz"
   "electron-headers-${_electronver}.tar.gz::https://www.electronjs.org/headers/v${_electronver}/node-v${_electronver}-headers.tar.gz"
@@ -43,8 +43,8 @@ source=(
 )
 # The workflow rewrites the first two sums; run updpkgsums or sha256sum by hand
 # after editing a local file.
-sha256sums=('78d0b3ecbf9544f6f485beb9208b51224d8f3a97680c87d8245e4cc5baed1c96'
-            '4ce7509de63a2ce3455a3c59061c87d28417776fa6a9e0a435e3a54f6e818383'
+sha256sums=('fd71bb59a1edd44c2cb88786d63055535694d7edce086c5616db7b6a33ce9307'
+            '73cd25cf306fee2c20d1f96b82d20862084e5807cda7387a09b5fabea96c7bbc'
             '68b9f74366aecf7c95892e55693748e787eade4181554fcc659d8d7f6c7890c6'
             '38db62fe717bdc3a66beb2797c79fa032b43b49fcdcc0f81f880f381a4bbcfef'
             '8cb21cc19ad624bc0c1ee84523a728d4019a4a3cbac37baeb9cf79b42a44d1a4'
