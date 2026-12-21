@@ -1,5 +1,5 @@
 pkgname=beeper
-pkgver=4.3.446
+pkgver=4.3.448
 pkgrel=1
 pkgdesc='Unified messaging app'
 arch=('x86_64')
@@ -27,7 +27,7 @@ source=(
   'beeper.desktop'
 )
 sha256sums=(
-  '140fb9516e9bb86f2eb3dce748aed216828d0d0d50133d3b7718a7d145223684'
+  '9559122091044e98f7ca6013e6b517dcc278b74647c1cdeb08de08ae823addbc'
   '235aacaedc4de30ff5b7964fc199ce46b289a3119bade2c789a01dde14dbc21f'
   'dc0c9129b6140c46eda2cd1180746143f31f112b3bc563945c1e235179230e63'
 )
