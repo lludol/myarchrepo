@@ -1,6 +1,6 @@
 pkgname=visual-studio-code-bin
 _pkgname=visual-studio-code
-pkgver=1.150.0
+pkgver=1.151.1
 pkgrel=1
 pkgdesc="Visual Studio Code (vscode): Editor for building and debugging modern web and cloud applications (official binary version)"
 arch=('x86_64' 'aarch64' 'armv7h')
@@ -32,9 +32,9 @@ sha256sums=('2b36d3a8c70fcead5258dd0855be0782305b23a00448f0eef11ee4ea462193a0'
             'c361efa7e02fcad759ed80d2fbab67877f33219b981578af6fffaf18aeb12d9b'
             '3af748dd6578a1775e8eb7248ba397b7e11840df2ea6ee234ff76fee3dc306cf'
             '8257a5ad82fa1f7dec11dfa064217b80df4cfec24f50cec7ca0ad62cf8295bfe')
-sha256sums_x86_64=('eec9b2fef7f202ea964c29f4ad27a0925f5980e4b9932207a6555cd875661105')
-sha256sums_aarch64=('5aba3c2d13be3700f0b69e33468d63b9be8eccd1e23b5b7d4dcb3162389b1858')
-sha256sums_armv7h=('24488300be1b0057a1c631a73991e0daadf2a872ae77f5e4dd1da124fccfeb65')
+sha256sums_x86_64=('c1deb877948ed2fc6245ed022871e965c75111387ca7a379006008d5386e8255')
+sha256sums_aarch64=('29b3a13fb1e730602330c96406a97a3afb57f95c9ec5d20e9fb59acd4b639404')
+sha256sums_armv7h=('0019dfc4b32d63c1392aa264aed2253c1e0c2fb09216f8e2cc269bbfb8bb49b5')
 
 _set_meta_info() {
   sed 's/@@NAME_LONG@@/Visual Studio Code/g' "$1" |\
