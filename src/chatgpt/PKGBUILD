@@ -1,5 +1,5 @@
 pkgname=chatgpt
-pkgver=26.1212.21740
+pkgver=26.1215.61830
 pkgrel=1
 pkgdesc='ChatGPT desktop app by OpenAI'
 arch=('x86_64')
@@ -47,7 +47,7 @@ optdepends=(
 options=('!strip' '!debug')
 backup=('etc/apparmor.d/chatgpt')
 source=("${pkgname}-${pkgver}-x86_64.deb::https://persistent.oaistatic.com/codex-app-prod/linux/deb/pool/main/c/chatgpt/chatgpt_${pkgver}_amd64.deb")
-sha256sums=('78fa7901beb7679679f8554b90c23571d3a149928a76bdd47cf3969330c71997')
+sha256sums=('0edff850da88f41c8d493f2dd75d4db0c87f967cb7a2a2c52f1b575ff1ecfafc')
 noextract=("${pkgname}-${pkgver}-x86_64.deb")
 
 package() {
