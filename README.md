@@ -107,6 +107,8 @@ List AUR pkgs to migrate: `pacman -Qm`. Build them here instead.
 | catppuccin-gtk-theme-latte | ✅ |
 | catppuccin-gtk-theme-macchiato | ✅ |
 | chatgpt | ✅ |
+| cua-driver | ✅ |
+| cua-hyprland-plugin | ✅ |
 | cursor-bin | ✅ |
 | fastmail | ✅ |
 | hermes-desktop | ✅ |

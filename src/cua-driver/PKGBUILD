@@ -1,0 +1,25 @@
+pkgname=cua-driver
+# The version that hermes-desktop pins in pm/lock.json, not the newest one.
+pkgver=0.76.3
+pkgrel=1
+pkgdesc='Lets agents such as Hermes see and use the desktop'
+url='https://github.com/trycua/cua'
+license=('MIT')
+arch=('x86_64')
+depends=('gcc-libs' 'glibc' 'libx11' 'libxext' 'libxi' 'libxkbcommon' 'libxtst')
+optdepends=('at-spi2-core: find buttons and fields in windows'
+            'cua-hyprland-plugin: click and type on Hyprland')
+options=('!strip' '!debug')
+source=("$url/releases/download/cua-driver-rs-v$pkgver/cua-driver-rs-$pkgver-linux-x86_64-binary.tar.gz"
+        "LICENSE-$pkgver.md::https://raw.githubusercontent.com/trycua/cua/cua-driver-rs-v$pkgver/LICENSE.md")
+noextract=("cua-driver-rs-$pkgver-linux-x86_64-binary.tar.gz")
+sha256sums=('51961012e8789e25049085e0c2190c6d2ebda5eef2b8215e4260cb7a99c020fc'
+            'c0779290c1d4783169aa3dbfb55feb505e563ef8a004bbf55298ceffcfbda8d9')
+
+package() {
+  # The driver looks for the program of its cursor next to itself.
+  install -d "$pkgdir/usr/lib/$pkgname" "$pkgdir/usr/bin"
+  bsdtar -xf "${noextract[0]}" -C "$pkgdir/usr/lib/$pkgname" --no-same-owner cua-driver cua-cursor-theme
+  ln -s "/usr/lib/$pkgname/cua-driver" "$pkgdir/usr/bin/cua-driver"
+  install -Dm644 "LICENSE-$pkgver.md" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.md"
+}

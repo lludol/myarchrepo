@@ -1,0 +1,100 @@
+# Keep cua-driver at the version that the packaged hermes-desktop pins, and cua-hyprland-plugin at the same one,
+# built for the hyprland package of Arch.
+# Runs daily (05:15 UTC), since Hyprland refuses a plugin of another version. Can be triggered manually
+# (Actions tab -> Run workflow).
+
+name: Update cua
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 5 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  check-and-update:
+    runs-on: ubuntu-latest
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        package: [cua-driver, cua-hyprland-plugin]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.GH_API_TOKEN || github.token }}
+
+      - name: Set skip Create PR flag
+        id: skip_create_pr
+        run: echo "skip=${{ secrets.SKIP_CREATE_PR }}" >> "$GITHUB_OUTPUT"
+
+      - name: Update PKGBUILD
+        id: update
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GH_API_TOKEN || github.token }}
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          set -euo pipefail
+
+          pkgbuild="src/$PACKAGE/PKGBUILD"
+          fetch=(curl --retry 5 --retry-all-errors --retry-delay 5 --connect-timeout 15 -fsSL)
+          value() { sed -nE "s/^$1=//p" "$2" | head -n1; }
+          sha256() { [[ "$1" =~ ^[0-9a-f]{64}$ ]] || { echo "Not a checksum: $1" >&2; exit 1; }; }
+
+          hermes_tag=$(value _tag src/hermes-desktop/PKGBUILD | tr -d "'")
+          lock=$("${fetch[@]}" "https://raw.githubusercontent.com/NousResearch/hermes-agent/$hermes_tag/pm/lock.json")
+          pin=$(jq -ec '[.. | objects | ."cua-driver"? | objects | select(.artifacts)] | first' <<< "$lock")
+          latest=$(jq -er .version <<< "$pin")
+          [[ "$latest" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]] || { echo "Unsupported version: $latest" >&2; exit 1; }
+          current=$(value pkgver "$pkgbuild")
+          release="cua-driver-rs-v$latest"
+          changed=false
+
+          if [[ "$PACKAGE" == cua-driver ]]; then
+            if [[ "$current" != "$latest" ]]; then
+              binary=$(jq -er '.artifacts."linux-x64".sha256' <<< "$pin")
+              license=$("${fetch[@]}" "https://raw.githubusercontent.com/trycua/cua/$release/LICENSE.md" \
+                | sha256sum | cut -d' ' -f1)
+              sha256 "$binary"
+              sha256 "$license"
+              sed -i -E "s/^pkgrel=.*/pkgrel=1/; s/^sha256sums=\('[0-9a-f]+'/sha256sums=('$binary'/; \
+                s/^( +)'[0-9a-f]{64}'\)/\1'$license')/" "$pkgbuild"
+              changed=true
+            fi
+          else
+            hyprland=$("${fetch[@]}" https://archlinux.org/packages/extra/x86_64/hyprland/json/ \
+              | jq -er '"\(.pkgver)-\(.pkgrel)"')
+            if [[ "$current" != "$latest" ]]; then
+              asset=$(gh api "repos/trycua/cua/releases/tags/$release" --jq '.assets[] | "\(.name) \(.digest)"' \
+                | sed -nE "s/^cua-hyprland-plugin-$latest-([0-9a-f]{40})\.tar\.gz sha256:/\1 /p")
+              read -r commit digest <<< "$asset"
+              sha256 "$digest"
+              sed -i -E "s/^pkgrel=.*/pkgrel=1/; s/^_commit=.*/_commit=$commit/; \
+                s/^sha256sums=.*/sha256sums=('$digest')/" "$pkgbuild"
+              changed=true
+            elif [[ "$(value _hyprver "$pkgbuild")" != "$hyprland" ]]; then
+              sed -i "s/^pkgrel=.*/pkgrel=$(($(value pkgrel "$pkgbuild") + 1))/" "$pkgbuild"
+              changed=true
+            fi
+            sed -i "s/^_hyprver=.*/_hyprver=$hyprland/" "$pkgbuild"
+          fi
+          sed -i "s/^pkgver=.*/pkgver=$latest/" "$pkgbuild"
+
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "version=$latest-$(value pkgrel "$pkgbuild")" >> "$GITHUB_OUTPUT"
+          grep -E '^(pkgver|pkgrel|_hyprver|_commit|sha256sums)=' "$pkgbuild"
+
+      - name: Commit and push
+        if: steps.update.outputs.changed == 'true' && steps.skip_create_pr.outputs.skip != 'true'
+        uses: ./.github/actions/commit-and-push
+        with:
+          add_paths: src/${{ matrix.package }}/PKGBUILD
+          commit_message: "chore(${{ matrix.package }}): bump to ${{ steps.update.outputs.version }}"

@@ -1,0 +1,43 @@
+pkgname=cua-hyprland-plugin
+# The same version as cua-driver.
+pkgver=0.76.3
+# Hyprland only loads a plugin that was built for exactly its version. After each update of the hyprland
+# package, set _hyprver to it and raise pkgrel, so that this is built again.
+_hyprver=0.57.2-5
+pkgrel=1
+pkgdesc='Lets cua-driver click and type on Hyprland'
+url='https://github.com/trycua/cua'
+license=('MIT')
+arch=('x86_64')
+# Without the version, or an update of Hyprland would wait for this package. An old plugin refuses to load.
+depends=('gcc-libs' 'glibc' 'hyprland')
+makedepends=('cmake' 'ninja')
+_commit=c41cbc0c629bcf7eafea959a6ed4919b9717eecf
+source=("$url/releases/download/cua-driver-rs-v$pkgver/$pkgname-$pkgver-$_commit.tar.gz")
+sha256sums=('6d06aa52ac2e8a4e0aeff40b68c7c3e58b936549cc2be47b270a161e0c4fc46e')
+
+build() {
+  local installed
+  installed=$(pacman -Q hyprland | cut -d' ' -f2)
+  if [[ "$installed" != "$_hyprver" ]]; then
+    echo "This is for hyprland $_hyprver, but $installed is installed." >&2
+    return 1
+  fi
+  cmake -S "$pkgname-$pkgver-$_commit" -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCUA_HYPRLAND_BUILD_PLUGIN=ON \
+    -DCUA_HYPRLAND_EXPECTED_VERSION="${_hyprver%-*}" \
+    -DCUA_HYPRLAND_INPUT=ON \
+    -DBUILD_TESTING=ON
+  cmake --build build
+}
+
+check() {
+  # The tests compare the user of a socket with the one that fakeroot makes up.
+  env -u LD_PRELOAD ctest --test-dir build --output-on-failure --no-tests=error
+}
+
+package() {
+  install -Dm755 build/cua-hyprland-plugin.so "$pkgdir/usr/lib/cua/hyprland/cua-hyprland-plugin.so"
+  install -Dm644 "$pkgname-$pkgver-$_commit/LICENSE.md" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.md"
+}
