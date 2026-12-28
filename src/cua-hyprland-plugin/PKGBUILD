@@ -1,6 +1,6 @@
 pkgname=cua-hyprland-plugin
 # The same version as cua-driver.
-pkgver=0.76.3
+pkgver=0.82.1
 # Hyprland only loads a plugin that was built for exactly its version. After each update of the hyprland
 # package, set _hyprver to it and raise pkgrel, so that this is built again.
 _hyprver=0.57.2-5
@@ -12,9 +12,9 @@ arch=('x86_64')
 # Without the version, or an update of Hyprland would wait for this package. An old plugin refuses to load.
 depends=('gcc-libs' 'glibc' 'hyprland')
 makedepends=('cmake' 'ninja')
-_commit=c41cbc0c629bcf7eafea959a6ed4919b9717eecf
+_commit=9daf84643781286443a1fcb949c0e76abfa9bd75
 source=("$url/releases/download/cua-driver-rs-v$pkgver/$pkgname-$pkgver-$_commit.tar.gz")
-sha256sums=('6d06aa52ac2e8a4e0aeff40b68c7c3e58b936549cc2be47b270a161e0c4fc46e')
+sha256sums=('051961f80e3dd7213df7036b93adcd37eb795fda23fed9c152794c3ce9734008')
 
 build() {
   local installed
