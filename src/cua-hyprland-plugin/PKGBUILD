@@ -3,8 +3,8 @@ pkgname=cua-hyprland-plugin
 pkgver=0.82.1
 # Hyprland only loads a plugin that was built for exactly its version. After each update of the hyprland
 # package, set _hyprver to it and raise pkgrel, so that this is built again.
-_hyprver=0.57.2-5
-pkgrel=1
+_hyprver=0.57.2-6
+pkgrel=2
 pkgdesc='Lets cua-driver click and type on Hyprland'
 url='https://github.com/trycua/cua'
 license=('MIT')
