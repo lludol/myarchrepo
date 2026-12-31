@@ -112,6 +112,7 @@ List AUR pkgs to migrate: `pacman -Qm`. Build them here instead.
 | cursor-bin | ✅ |
 | fastmail | ✅ |
 | hermes-desktop | ✅ |
+| hermes-neutron | ✅ |
 | notion-app-electron | ✅ |
 | overskride | ✅ |
 | slack-desktop-wayland | ✅ |
@@ -120,5 +121,7 @@ List AUR pkgs to migrate: `pacman -Qm`. Build them here instead.
 | trezor-suite | ✅ |
 | visual-studio-code-bin | ✅ |
 | zoom | ✅ |
+
+hermes-neutron follows `main` of the app, not a release, and takes a commit only when its tests passed.
 
 Update actions test-build a changed `PKGBUILD` in an Arch `base-devel` container before pushing it to `main`; a failed build pushes nothing. To test every package, run the **Test build** workflow.

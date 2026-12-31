@@ -1,0 +1,42 @@
+pkgname=hermes-neutron
+# The app has no releases, so this follows main: VERSION.rCOUNT.gSHORT, from Cargo.toml, the number of commits and _commit.
+pkgver=0.1.0.r74.g33594f6
+pkgrel=1
+_commit=33594f6ca6d7f15b436d4674687198ee0478c736
+pkgdesc='A small, fast, native desktop client for Hermes Agent, without Electron'
+url='https://github.com/lludol/hermes-neutron'
+license=('MIT')
+arch=('x86_64')
+depends=('fontconfig' 'gcc-libs' 'glibc' 'hicolor-icon-theme' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11' 'vulkan-icd-loader' 'wayland')
+makedepends=('cargo')
+optdepends=('cua-driver: let Hermes see and use windows'
+            'org.freedesktop.secrets: keep the passwords of machines'
+            'pipewire-audio: dictate and read aloud')
+# The C parts of the crates don't link with the LTO of makepkg, and cargo does its own.
+options=('!debug' '!lto')
+source=("$pkgname-$_commit.tar.gz::$url/archive/$_commit.tar.gz")
+sha256sums=('22a3bc38a4c1cdc6b02a4c08745a969dbb17a24452aef8a1b0313338f1668780')
+
+prepare() {
+  cd "$pkgname-$_commit"
+  export CARGO_HOME="$srcdir/CARGO_HOME"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$CARCH-unknown-linux-gnu"
+}
+
+# No check(): only commits that passed the tests of the app on GitHub are taken.
+build() {
+  cd "$pkgname-$_commit"
+  export CARGO_HOME="$srcdir/CARGO_HOME"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo build --frozen --release
+}
+
+package() {
+  cd "$pkgname-$_commit"
+  install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
+  install -Dm644 "assets/$pkgname.desktop" "$pkgdir/usr/share/applications/$pkgname.desktop"
+  install -Dm644 assets/icon.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/$pkgname.svg"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE assets/LICENSE-LUCIDE
+}

@@ -1,0 +1,91 @@
+# Keep hermes-neutron at the newest commit of main of the app, which has no releases, once its tests passed.
+# Runs daily (05:30 UTC). Can be triggered manually (Actions tab -> Run workflow).
+
+name: Update hermes-neutron
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 5 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  check-and-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.GH_API_TOKEN || github.token }}
+
+      - name: Set skip Create PR flag
+        id: skip_create_pr
+        run: echo "skip=${{ secrets.SKIP_CREATE_PR }}" >> "$GITHUB_OUTPUT"
+
+      - name: Update PKGBUILD
+        id: update
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GH_API_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+
+          pkgbuild=src/hermes-neutron/PKGBUILD
+          repo=lludol/hermes-neutron
+          app="$RUNNER_TEMP/hermes-neutron"
+
+          git clone --quiet --filter=blob:none --no-checkout "https://github.com/$repo.git" "$app"
+          latest=$(git -C "$app" rev-parse origin/main)
+          current=$(sed -n 's/^_commit=//p' "$pkgbuild")
+
+          if [[ "$current" == "$latest" ]]; then
+            echo "Already at $latest."
+            exit 0
+          fi
+          if ! git -C "$app" merge-base --is-ancestor "$current" "$latest"; then
+            echo "The packaged commit $current isn't in main of $repo ($latest). Was main rewritten?" >&2
+            exit 1
+          fi
+          if git -C "$app" diff --quiet "$current" "$latest" -- . \
+            ':(exclude)docs' ':(exclude)screenshots' ':(exclude).github' ':(exclude)tests' ':(exclude)*.md'; then
+            echo "Nothing that is in the package changed between $current and $latest."
+            exit 0
+          fi
+
+          # The job "advisories" doesn't count: it can fail without any change in the app.
+          check=$(gh api "repos/$repo/commits/$latest/check-runs?check_name=check" \
+            --jq '.check_runs | max_by(.id) | .conclusion // .status // "missing"')
+          if [[ "$check" != success ]]; then
+            echo "The tests of $latest haven't passed (check: $check). The next run looks again."
+            exit 0
+          fi
+
+          version=$(git -C "$app" show "$latest:Cargo.toml" | sed -nE '0,/^version = /s/^version = "(.*)"$/\1/p')
+          [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]] || { echo "Unsupported version: $version" >&2; exit 1; }
+          pkgver="$version.r$(git -C "$app" rev-list --count "$latest").g${latest:0:7}"
+
+          archive="$RUNNER_TEMP/hermes-neutron.tar.gz"
+          curl --retry 5 --retry-all-errors --retry-delay 5 --connect-timeout 15 -fsSL \
+            -o "$archive" "https://github.com/$repo/archive/$latest.tar.gz"
+          sha256=$(sha256sum "$archive" | cut -d' ' -f1)
+          [[ "$sha256" =~ ^[0-9a-f]{64}$ ]] || { echo "Not a checksum: $sha256" >&2; exit 1; }
+
+          sed -i -E "s/^pkgver=.*/pkgver=$pkgver/; s/^pkgrel=.*/pkgrel=1/; s/^_commit=.*/_commit=$latest/; \
+            s/^sha256sums=.*/sha256sums=('$sha256')/" "$pkgbuild"
+
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "version=$pkgver" >> "$GITHUB_OUTPUT"
+          grep -E '^(pkgver|pkgrel|_commit|sha256sums)=' "$pkgbuild"
+
+      - name: Commit and push
+        if: steps.update.outputs.changed == 'true' && steps.skip_create_pr.outputs.skip != 'true'
+        uses: ./.github/actions/commit-and-push
+        with:
+          add_paths: src/hermes-neutron/PKGBUILD
+          commit_message: "chore(hermes-neutron): bump to ${{ steps.update.outputs.version }}"
