@@ -1,8 +1,8 @@
 pkgname=hermes-neutron
 # The app has no releases, so this follows main: VERSION.rCOUNT.gSHORT, from Cargo.toml, the number of commits and _commit.
-pkgver=0.1.0.r78.g56e6fd0
+pkgver=0.1.0.r81.g29c454a
 pkgrel=1
-_commit=56e6fd02b6017be26de938ea0bd0d00ee6ace642
+_commit=29c454a16fea84746f614337c61079ab020a78c3
 pkgdesc='A small, fast, native desktop client for Hermes Agent, without Electron'
 url='https://github.com/lludol/hermes-neutron'
 license=('MIT')
@@ -15,7 +15,7 @@ optdepends=('cua-driver: let Hermes see and use windows'
 # The C parts of the crates don't link with the LTO of makepkg, and cargo does its own.
 options=('!debug' '!lto')
 source=("$pkgname-$_commit.tar.gz::$url/archive/$_commit.tar.gz")
-sha256sums=('3f4111c08cf71676d40c2fa5248056a50275715cbe8de9bba09fdf62b5139ef8')
+sha256sums=('efff0ee7b46871c953a547d84f319bf0f89092f733ab425edd77cde9227c0619')
 
 prepare() {
   cd "$pkgname-$_commit"
